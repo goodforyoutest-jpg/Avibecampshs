@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Sessions — Vibe Campus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07070a; --bg-2:#0b0d1a;
+    --card:rgba(18,20,28,0.82); --card-hover:rgba(24,27,38,0.9);
+    --card-border:rgba(255,255,255,0.08); --card-border-hover:rgba(180,175,255,0.28);
+    --card-blur:16px;
+    --text:#ffffff; --text-dim:rgba(255,255,255,0.72); --text-faint:rgba(255,255,255,0.45);
+    --indigo:#7c6bff; --indigo-2:#5b4fe0; --amber:#ffb454; --amber-2:#ff8a5c;
+    --teal:#33d9c4; --pink:#ff6bb3; --blue:#4d9fff; --violet:#a78bfa; --green:#34d399;
+    --radius:22px; --ease: cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth; color-scheme:dark;}
+  body{ background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; line-height:1.5; overflow-x:hidden; -webkit-font-smoothing:antialiased; position:relative; }
+  a{ color:inherit; text-decoration:none; }
+  img,svg{ display:block; }
+  button{ font-family:'Inter',sans-serif; }
+  h1,h2,h3,.logo,.btn-primary,.timer-display{ font-family:'Sora',sans-serif; }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+
+  .glow-field{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .glow-field::after{ content:''; position:absolute; inset:0; background:radial-gradient(ellipse 900px 700px at 50% 30%, rgba(7,7,10,0) 0%, rgba(7,7,10,0.55) 70%, rgba(7,7,10,0.85) 100%); }
+  .glow-field .blob{ position:absolute; border-radius:50%; filter:blur(110px); opacity:0.16; }
+  .b1{ width:460px; height:460px; top:-160px; left:-160px; background:var(--indigo); opacity:0.15; animation:drift1 26s ease-in-out infinite; }
+  .b2{ width:400px; height:400px; top:40px; right:-160px; background:var(--teal); opacity:0.11; animation:drift2 30s ease-in-out infinite; }
+  .b3{ width:420px; height:420px; top:1400px; left:-180px; background:var(--amber); opacity:0.09; animation:drift1 34s ease-in-out infinite reverse; }
+  @keyframes drift1{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(30px,45px);} }
+  @keyframes drift2{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-40px,30px);} }
+  @media (max-width:768px){ .glow-field .blob{ filter:blur(80px); } .b1{width:260px;height:260px;opacity:.11;} .b2{width:220px;height:220px;opacity:.08;} .b3{width:240px;height:240px;opacity:.06;} }
+  .particles-field{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .particle{ position:absolute; border-radius:50%; background:#fff; animation:float ease-in-out infinite; }
+  @keyframes float{ 0%,100%{ transform:translateY(0) translateX(0); opacity:var(--p-op-lo,0.06);} 50%{ transform:translateY(var(--p-rise,-18px)) translateX(var(--p-drift,6px)); opacity:var(--p-op-hi,0.3);} }
+  .grain{ position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.035; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; position:relative; z-index:2; }
+
+  /* ---------- TOP BAR ---------- */
+  header.topbar{ position:sticky; top:0; z-index:60; background:rgba(7,7,10,0.78); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px); border-bottom:1px solid rgba(255,255,255,0.07); }
+  .topbar-inner{ max-width:1180px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .tb-left{ display:flex; align-items:center; gap:14px; }
+  .menu-btn{ width:38px; height:38px; border-radius:11px; background:rgba(255,255,255,0.05); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0; transition:background .3s var(--ease); }
+  .menu-btn:hover{ background:rgba(255,255,255,0.09); }
+  .menu-btn svg{ width:18px; height:18px; color:var(--text); }
+  .tb-title{ font-size:15.5px; font-weight:700; letter-spacing:-0.01em; }
+  .tb-avatar{ width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--teal),var(--indigo)); display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; cursor:pointer; flex-shrink:0; }
+
+  /* ---------- DRAWER ---------- */
+  .drawer-overlay{ position:fixed; inset:0; background:rgba(4,4,7,0.6); backdrop-filter:blur(2px); z-index:90; opacity:0; pointer-events:none; transition:opacity .35s var(--ease); }
+  .drawer-overlay.open{ opacity:1; pointer-events:auto; }
+  .drawer{ position:fixed; top:0; left:0; bottom:0; width:290px; z-index:95; background:rgba(12,13,20,0.97); backdrop-filter:blur(20px); border-right:1px solid var(--card-border); transform:translateX(-100%); transition:transform .4s var(--ease); display:flex; flex-direction:column; padding:22px 18px; }
+  .drawer.open{ transform:translateX(0); }
+  .drawer-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; padding:0 6px; }
+  .drawer-close{ width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-dim); }
+  .drawer-close svg{ width:16px; height:16px; }
+  .drawer-user{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); margin-bottom:20px; }
+  .drawer-user .av{ width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,var(--teal),var(--indigo)); display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+  .drawer-user .name{ font-size:14px; font-weight:600; }
+  .drawer-user .mail{ font-size:11.5px; color:var(--text-faint); }
+  .drawer-nav{ display:flex; flex-direction:column; gap:3px; flex:1; }
+  .drawer-nav a{ display:flex; align-items:center; gap:13px; padding:11px 12px; border-radius:12px; font-size:14px; font-weight:500; color:var(--text-dim); transition:background .25s var(--ease), color .25s var(--ease); }
+  .drawer-nav a svg{ width:18px; height:18px; flex-shrink:0; }
+  .drawer-nav a:hover{ background:rgba(255,255,255,0.05); color:var(--text); }
+  .drawer-nav a.active{ background:linear-gradient(120deg, rgba(124,107,255,0.16), rgba(255,180,84,0.08)); color:var(--text); border:1px solid rgba(124,107,255,0.25); }
+  .drawer-nav a.premium{ color:var(--amber); } .drawer-nav a.premium svg{ color:var(--amber); }
+  .drawer-divider{ height:1px; background:rgba(255,255,255,0.08); margin:12px 4px; }
+  .drawer-logout{ display:flex; align-items:center; gap:13px; padding:11px 12px; border-radius:12px; font-size:14px; font-weight:500; color:var(--pink); cursor:pointer; background:none; border:none; width:100%; text-align:left; font-family:'Inter',sans-serif; }
+  .drawer-logout:hover{ background:rgba(255,107,179,0.08); }
+  .drawer-logout svg{ width:18px; height:18px; }
+
+  /* ---------- MAIN ---------- */
+  main{ position:relative; z-index:2; padding:32px 0 80px; }
+  .page-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:24px; flex-wrap:wrap; }
+  .page-head h1{ font-size:clamp(22px,3vw,28px); font-weight:700; letter-spacing:-0.01em; margin-bottom:6px; }
+  .page-head p{ color:var(--text-dim); font-size:14px; }
+  .month-chips{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .m-chip{ font-size:12px; font-weight:600; color:var(--text-dim); background:rgba(255,255,255,0.04); border:1px solid var(--card-border); padding:7px 13px; border-radius:999px; display:flex; align-items:center; gap:6px; }
+  .m-chip b{ color:var(--text); }
+  .plan-btn{
+    display:flex; align-items:center; gap:8px; background:linear-gradient(120deg,var(--indigo-2),var(--indigo) 55%,var(--amber));
+    color:#08090f; font-weight:700; font-size:13.5px; padding:11px 20px; border-radius:999px; border:none; cursor:pointer;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.12) inset, 0 8px 20px -8px rgba(124,107,255,0.55); transition:transform .3s var(--ease);
+  }
+  .plan-btn:hover{ transform:translateY(-2px); }
+
+  .card{ background:var(--card); border:1px solid var(--card-border); border-radius:var(--radius); backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur)); box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -28px rgba(0,0,0,0.6); }
+
+  /* ---------- CALENDAR (hero component) ---------- */
+  .cal-card{ padding:26px 26px 20px; margin-bottom:24px; position:relative; overflow:hidden; }
+  .cal-card::before{ content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--indigo),var(--teal),var(--amber)); opacity:0.7; }
+  .cal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:22px; }
+  .cal-head h2{ font-size:18px; font-weight:700; letter-spacing:-0.01em; }
+  .cal-nav{ display:flex; align-items:center; gap:8px; }
+  .cal-btn{ width:32px; height:32px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-dim); transition:background .25s var(--ease), color .25s var(--ease); }
+  .cal-btn:hover{ background:rgba(255,255,255,0.1); color:var(--text); }
+  .cal-btn svg{ width:15px; height:15px; }
+  .cal-today-btn{ font-size:12px; font-weight:700; color:var(--teal); background:rgba(51,217,196,0.1); border:1px solid rgba(51,217,196,0.28); padding:7px 14px; border-radius:999px; cursor:pointer; transition:background .25s var(--ease); }
+  .cal-today-btn:hover{ background:rgba(51,217,196,0.18); }
+
+  .cal-weekdays{ display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:8px; }
+  .cal-weekdays span{ text-align:center; font-size:11px; color:var(--text-faint); font-weight:700; letter-spacing:0.05em; padding:4px 0; }
+  .cal-grid{ display:grid; grid-template-columns:repeat(7,1fr); gap:6px; animation:calFade .35s var(--ease); }
+  @keyframes calFade{ from{ opacity:0; transform:translateY(4px);} to{ opacity:1; transform:translateY(0);} }
+
+  .cal-cell{
+    min-height:86px; border-radius:14px; padding:9px 8px; cursor:pointer; position:relative;
+    background:rgba(255,255,255,0.025); border:1px solid transparent; transition:background .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .cal-cell:hover{ background:rgba(255,255,255,0.06); transform:translateY(-1px); }
+  .cal-cell.other-month{ opacity:0.22; pointer-events:none; }
+  .cal-daynum{ font-size:12.5px; font-weight:600; color:var(--text-dim); width:22px; height:22px; display:flex; align-items:center; justify-content:center; border-radius:7px; }
+  .cal-cell.today .cal-daynum{ background:rgba(255,180,84,0.16); color:var(--amber); font-weight:800; }
+  .cal-cell.selected{ background:linear-gradient(160deg, rgba(124,107,255,0.22), rgba(255,180,84,0.1)); border-color:rgba(180,175,255,0.4); box-shadow:0 0 0 1px rgba(180,175,255,0.15), 0 10px 24px -12px rgba(124,107,255,0.4); }
+  .cal-cell.selected .cal-daynum{ background:linear-gradient(135deg,var(--indigo),var(--indigo-2)); color:#fff; }
+  .cal-pills{ display:flex; flex-wrap:wrap; gap:3px; align-items:center; }
+  .cal-pill{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .cal-more{ font-size:9.5px; color:var(--text-faint); font-weight:700; }
+  .cal-add-hint{
+    position:absolute; top:6px; right:6px; width:20px; height:20px; border-radius:6px; background:rgba(255,255,255,0.08);
+    display:none; align-items:center; justify-content:center; color:var(--text-dim);
+  }
+  .cal-cell:hover .cal-add-hint{ display:flex; }
+  .cal-add-hint svg{ width:11px; height:11px; }
+
+  @media (max-width:640px){
+    .cal-cell{ min-height:58px; padding:6px 5px; border-radius:10px; }
+    .cal-daynum{ font-size:11px; width:19px; height:19px; }
+    .cal-add-hint{ display:none !important; }
+  }
+
+  /* ---------- BELOW CALENDAR: schedule + timer ---------- */
+  .layout{ display:grid; grid-template-columns:1.3fr 1fr; gap:20px; align-items:start; }
+  @media (max-width:940px){ .layout{ grid-template-columns:1fr; } }
+
+  .sched-card{ padding:22px; }
+  .sched-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .sched-head h2{ font-size:15.5px; font-weight:700; }
+  .sched-head .add-mini{ font-size:12px; font-weight:700; color:var(--indigo); background:rgba(124,107,255,0.12); border:1px solid rgba(124,107,255,0.3); padding:6px 12px; border-radius:999px; cursor:pointer; }
+
+  .sched-list{ display:flex; flex-direction:column; gap:10px; }
+  .sched-row{
+    display:flex; align-items:center; gap:13px; background:rgba(255,255,255,0.03); border:1px solid var(--card-border);
+    border-radius:14px; padding:13px 14px 13px 12px; border-left:3px solid var(--row-color, var(--indigo)); transition:background .2s var(--ease);
+  }
+  .sched-row:hover{ background:rgba(255,255,255,0.05); }
+  .sched-check{ width:22px; height:22px; border-radius:50%; border:2px solid var(--text-faint); flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:border-color .25s var(--ease), background .25s var(--ease); }
+  .sched-check.done{ background:var(--row-color, var(--teal)); border-color:var(--row-color, var(--teal)); }
+  .sched-check.done svg{ width:12px; height:12px; color:#08090f; }
+  .sched-body{ flex:1; min-width:0; }
+  .sched-body b{ font-size:13.5px; font-weight:600; display:block; }
+  .sched-body b.done-text{ text-decoration:line-through; color:var(--text-faint); }
+  .sched-body span{ font-size:11.5px; color:var(--text-faint); }
+  .sched-actions{ display:flex; align-items:center; gap:6px; flex-shrink:0; }
+  .sched-icbtn{ width:28px; height:28px; border-radius:8px; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-faint); transition:color .25s var(--ease), border-color .25s var(--ease); }
+  .sched-icbtn:hover{ color:var(--text); border-color:rgba(255,255,255,0.2); }
+  .sched-icbtn svg{ width:13px; height:13px; }
+  .sched-icbtn.danger:hover{ color:var(--pink); border-color:rgba(255,107,179,0.4); }
+  .sched-empty{ font-size:13px; color:var(--text-faint); padding:26px 4px; text-align:center; }
+  .sched-empty span{ display:block; margin-top:10px; }
+  .sched-empty .add-mini{ margin-top:14px; display:inline-block; }
+
+  /* ---------- TIMER ---------- */
+  .timer-card{ text-align:center; padding:24px; }
+  .timer-topic-input{ width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); border-radius:11px; padding:10px 13px; font-size:13.5px; color:var(--text); font-family:'Inter',sans-serif; margin-bottom:14px; }
+  .timer-topic-input:focus{ outline:none; border-color:rgba(180,175,255,0.5); }
+  .timer-ring{ width:190px; height:190px; border-radius:50%; margin:6px auto 18px; position:relative; background:conic-gradient(var(--amber) calc(var(--pct,0)*1%), var(--indigo) 0, rgba(255,255,255,0.06) calc(var(--pct,0)*1%)); display:flex; align-items:center; justify-content:center; transition:background .3s linear; }
+  .timer-ring::before{ content:''; position:absolute; inset:9px; border-radius:50%; background:var(--bg-2); box-shadow:inset 0 0 0 1px rgba(255,255,255,0.07); }
+  .timer-display{ position:relative; z-index:2; font-size:32px; font-weight:700; letter-spacing:-0.01em; }
+  .timer-sub{ font-size:11.5px; color:var(--text-faint); margin-top:-14px; margin-bottom:18px; }
+  .timer-controls{ display:flex; justify-content:center; gap:14px; }
+  .timer-btn{ width:54px; height:54px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; border:none; transition:transform .25s var(--ease); }
+  .timer-btn:hover{ transform:translateY(-2px); }
+  .timer-btn svg{ width:20px; height:20px; }
+  .timer-btn.start{ background:linear-gradient(120deg,var(--indigo-2),var(--indigo) 55%,var(--amber)); color:#08090f; box-shadow:0 8px 22px -6px rgba(124,107,255,0.6); }
+  .timer-btn.pause{ background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--card-border); }
+  .timer-btn.stop{ background:rgba(255,107,179,0.12); color:var(--pink); border:1px solid rgba(255,107,179,0.3); }
+  .timer-linked{ margin-top:16px; font-size:11.5px; color:var(--teal); }
+
+  /* ---------- ADD SESSION MODAL ---------- */
+  .modal-overlay{ position:fixed; inset:0; background:rgba(4,4,7,0.65); backdrop-filter:blur(4px); z-index:150; display:flex; align-items:center; justify-content:center; padding:20px; opacity:0; pointer-events:none; transition:opacity .3s var(--ease); }
+  .modal-overlay.open{ opacity:1; pointer-events:auto; }
+  .modal-card{ width:100%; max-width:420px; background:rgba(18,20,28,0.96); border:1px solid var(--card-border); border-radius:22px; padding:28px; backdrop-filter:blur(20px); box-shadow:0 40px 80px -30px rgba(0,0,0,0.8); transform:translateY(14px); transition:transform .35s var(--ease); }
+  .modal-overlay.open .modal-card{ transform:translateY(0); }
+  .modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:20px; }
+  .modal-head h3{ font-size:17px; font-weight:700; }
+  .modal-close{ width:30px; height:30px; border-radius:9px; background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-dim); }
+  .modal-close svg{ width:14px; height:14px; }
+
+  .form-field{ margin-bottom:14px; }
+  .form-field label{ display:block; font-size:11.5px; font-weight:600; color:var(--text-faint); margin-bottom:7px; }
+  .form-field input, .form-field select{
+    width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); border-radius:10px;
+    padding:10px 12px; font-size:13.5px; color:var(--text); font-family:'Inter',sans-serif;
+  }
+  .form-field input:focus, .form-field select:focus{ outline:none; border-color:rgba(180,175,255,0.5); }
+  .form-row2{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .swatch-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .swatch{ width:24px; height:24px; border-radius:50%; cursor:pointer; border:2px solid transparent; transition:transform .2s var(--ease), border-color .2s var(--ease); }
+  .swatch:hover{ transform:scale(1.1); }
+  .swatch.picked{ border-color:#fff; }
+  .modal-actions{ display:flex; gap:10px; margin-top:6px; }
+  .btn-save{ flex:1; background:linear-gradient(120deg,var(--indigo-2),var(--indigo) 55%,var(--amber)); color:#08090f; font-weight:700; font-size:13.5px; padding:11px; border-radius:11px; border:none; cursor:pointer; }
+  .btn-cancel{ background:rgba(255,255,255,0.04); border:1px solid var(--card-border); color:var(--text-dim); font-size:13.5px; padding:11px 18px; border-radius:11px; cursor:pointer; }
+
+  .msg-toast{ position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px); z-index:200; background:rgba(18,20,28,0.95); border:1px solid var(--card-border); border-radius:12px; padding:12px 18px; font-size:13px; color:var(--text); backdrop-filter:blur(14px); box-shadow:0 20px 40px -20px rgba(0,0,0,0.7); opacity:0; pointer-events:none; transition:opacity .3s var(--ease), transform .3s var(--ease); }
+  .msg-toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:640px){ .wrap{ padding:0 18px; } .topbar-inner{ padding:12px 18px; } .form-row2{ grid-template-columns:1fr; } .page-head{ flex-direction:column; align-items:flex-start; } }
+</style>
+</head>
+<body>
+<div class="glow-field"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="grain"></div>
+<div class="particles-field" id="particlesField"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="tb-left">
+      <div class="menu-btn" id="menuBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></div>
+      <div class="tb-title">Study Sessions</div>
+    </div>
+    <div class="tb-avatar" id="tbAvatar">G</div>
+  </div>
+</header>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-head">
+    <a class="logo" href="dashboard.html" style="font-family:'Sora',sans-serif;font-weight:700;font-size:17px;display:flex;align-items:center;gap:9px;">
+      <span style="width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--indigo),var(--teal));box-shadow:0 0 12px rgba(124,107,255,0.4);display:inline-block;"></span>
+      Vibe<span style="color:var(--amber)">Campus</span>
+    </a>
+    <div class="drawer-close" id="drawerClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+  </div>
+  <div class="drawer-user">
+    <div class="av" id="drawerAvatar">G</div>
+    <div><div class="name" id="drawerName">Guest Student</div><div class="mail" id="drawerEmail">—</div></div>
+  </div>
+  <div class="drawer-nav">
+    <a href="dashboard.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Dashboard</a>
+    <a href="study-session.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Study Sessions</a>
+    <a href="tests.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg>Practice Tests</a>
+    <a href="coach.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a3 3 0 013 3v7a3 3 0 01-3 3H9l-5 4V4z"/></svg>AI Study Coach</a>
+    <a href="career.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l5-9 4 5 3-5 4 9"/><circle cx="19" cy="6" r="2"/></svg>Career Roadmap</a>
+    <a href="profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0114 0v1"/></svg>Profile & Settings</a>
+    <div class="drawer-divider"></div>
+    <a href="premium.html" class="premium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/></svg>Go Premium</a>
+  </div>
+  <div class="drawer-divider"></div>
+  <button class="drawer-logout" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>Log out</button>
+</nav>
+
+<main>
+  <div class="wrap">
+    <div class="page-head">
+      <div>
+        <h1>Study Sessions</h1>
+        <p>Plan your whole month, then track real focus time against it.</p>
+      </div>
+      <div class="month-chips">
+        <div class="m-chip">📅 <b id="chipPlanned">0</b>&nbsp;planned</div>
+        <div class="m-chip">⏱ <b id="chipHours">0h</b>&nbsp;logged this month</div>
+        <button class="plan-btn" id="planBtn">+ Plan a session</button>
+      </div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="card cal-card">
+      <div class="cal-head">
+        <h2 id="calMonthLabel">Month Year</h2>
+        <div class="cal-nav">
+          <div class="cal-today-btn" id="calTodayBtn">Today</div>
+          <div class="cal-btn" id="calPrevBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg></div>
+          <div class="cal-btn" id="calNextBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18l6-6-6-6"/></svg></div>
+        </div>
+      </div>
+      <div class="cal-weekdays"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+
+    <div class="layout">
+      <div class="card sched-card">
+        <div class="sched-head">
+          <h2 id="schedDateLabel">Today</h2>
+          <button class="add-mini" id="addMiniBtn">+ Add to this day</button>
+        </div>
+        <div class="sched-list" id="schedList"></div>
+      </div>
+
+      <div class="card timer-card">
+        <h2 style="font-size:15px;font-weight:700;margin-bottom:14px;text-align:left;">Focus timer</h2>
+        <input type="text" class="timer-topic-input" id="timerTopic" placeholder="What are you studying?">
+        <div class="timer-ring" id="timerRing"><div class="timer-display" id="timerDisplay">00:00</div></div>
+        <div class="timer-sub" id="timerStatus">Not running</div>
+        <div class="timer-controls">
+          <button class="timer-btn start" id="timerStartBtn" title="Start"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+          <button class="timer-btn pause" id="timerPauseBtn" title="Pause" style="display:none;"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg></button>
+          <button class="timer-btn stop" id="timerStopBtn" title="Stop & save" style="display:none;"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"/></svg></button>
+        </div>
+        <div class="timer-linked" id="timerLinked"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ADD SESSION MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Plan a study session</h3>
+      <div class="modal-close" id="modalClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></div>
+    </div>
+    <div class="form-field">
+      <label>Date</label>
+      <input type="date" id="fDate">
+    </div>
+    <div class="form-row2">
+      <div class="form-field"><label>Subject</label><input type="text" id="fSubject" placeholder="e.g. DBMS" list="subjectList"></div>
+      <div class="form-field"><label>Duration (min, optional)</label><input type="number" id="fDuration" placeholder="0" min="0"></div>
+    </div>
+    <datalist id="subjectList"></datalist>
+    <div class="form-field">
+      <label>Topic</label>
+      <input type="text" id="fTopic" placeholder="e.g. Indexing & B-Trees">
+    </div>
+    <div class="form-field">
+      <label>Color tag</label>
+      <div class="swatch-row" id="swatchRow"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" id="fSaveBtn">Save session</button>
+      <button class="btn-cancel" id="fCancelBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="msg-toast" id="toast"></div>
+
+<script>
+  // ---------- UI-only logic ----------
+  const menuBtn = document.getElementById('menuBtn');
+  const drawer = document.getElementById('drawer');
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  const drawerClose = document.getElementById('drawerClose');
+  function openDrawer(){ drawer.classList.add('open'); drawerOverlay.classList.add('open'); }
+  function closeDrawer(){ drawer.classList.remove('open'); drawerOverlay.classList.remove('open'); }
+  menuBtn.addEventListener('click', openDrawer);
+  drawerClose.addEventListener('click', closeDrawer);
+  drawerOverlay.addEventListener('click', closeDrawer);
+
+  function toast(text){
+    const t = document.getElementById('toast');
+    t.textContent = text; t.classList.add('show');
+    clearTimeout(window.__toastTimer);
+    window.__toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+  }
+
+  // ---------- Ambient particles ----------
+  (function(){
+    const field = document.getElementById('particlesField');
+    const isMobile = window.innerWidth < 768;
+    const count = isMobile ? 10 : 16;
+    for(let i=0;i<count;i++){
+      const p = document.createElement('div'); p.className = 'particle';
+      const depth = Math.random(); const size = (depth*2 + 1).toFixed(1);
+      p.style.width = size+'px'; p.style.height = size+'px';
+      p.style.top = (Math.random()*100).toFixed(2)+'%'; p.style.left = (Math.random()*100).toFixed(2)+'%';
+      p.style.filter = 'blur('+(2.4-depth*1.8).toFixed(1)+'px)';
+      p.style.setProperty('--p-rise', -(Math.random()*20+10).toFixed(0)+'px');
+      p.style.setProperty('--p-drift', (Math.random()*14-7).toFixed(0)+'px');
+      const opHi = (0.12+depth*0.28).toFixed(2);
+      p.style.setProperty('--p-op-hi', opHi); p.style.setProperty('--p-op-lo', (opHi*0.25).toFixed(2));
+      p.style.animationDuration = (Math.random()*14+14).toFixed(1)+'s';
+      p.style.animationDelay = (Math.random()*10).toFixed(1)+'s';
+      field.appendChild(p);
+    }
+  })();
+</script>
+
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  const supabase = createClient(
+    'https://aojnytjmwqlvrhxpepnm.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvam55dGptd3FsdnJoeHBlcG5tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2NTE2MDcsImV4cCI6MjA5OTIyNzYwN30.m_Ip4FxNfFpXj-Ibmb99T-1hQzOgJRoOZXW5OBb_oio'
+  );
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if(!session){ window.location.href = 'login.html'; }
+  const user = session.user;
+  const name = (user.user_metadata && user.user_metadata.full_name) || user.email.split('@')[0];
+  const initial = name.trim().charAt(0).toUpperCase();
+  document.getElementById('tbAvatar').textContent = initial;
+  document.getElementById('drawerAvatar').textContent = initial;
+  document.getElementById('drawerName').textContent = name;
+  document.getElementById('drawerEmail').textContent = user.email;
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.href = 'login.html';
+  });
+
+  const PALETTE = ['#7c6bff','#ffb454','#33d9c4','#ff6bb3','#4d9fff','#a78bfa','#34d399'];
+  function colorForSubject(subject){
+    if(!subject) return PALETTE[0];
+    let hash = 0;
+    for(let i=0;i<subject.length;i++) hash = subject.charCodeAt(i) + ((hash<<5)-hash);
+    return PALETTE[Math.abs(hash) % PALETTE.length];
+  }
+
+  // ---------- State ----------
+  let allSessions = [];
+  let viewMonth = new Date(); viewMonth.setDate(1);
+  let selectedDate = new Date();
+  let pickedColor = null;
+  const toKey = (d) => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+  async function loadSessions(){
+    const { data, error } = await supabase.from('study_sessions').select('*').eq('user_id', user.id).order('date', { ascending:true });
+    if(error){ toast('Could not load sessions: ' + error.message); return; }
+    allSessions = data || [];
+    renderCalendar(); renderSchedule(); renderMonthChips();
+  }
+
+  function renderMonthChips(){
+    const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+    const monthRows = allSessions.filter(s => { const d = new Date(s.date+'T00:00:00'); return d.getFullYear()===y && d.getMonth()===m; });
+    document.getElementById('chipPlanned').textContent = monthRows.length;
+    const mins = monthRows.reduce((sum,s)=> sum + (s.duration_minutes||0), 0);
+    document.getElementById('chipHours').textContent = (Math.round((mins/60)*10)/10) + 'h';
+  }
+
+  // ---------- Calendar ----------
+  const monthLabelEl = document.getElementById('calMonthLabel');
+  const calGrid = document.getElementById('calGrid');
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  function renderCalendar(){
+    monthLabelEl.textContent = `${MONTHS[viewMonth.getMonth()]} ${viewMonth.getFullYear()}`;
+    calGrid.innerHTML = '';
+    const firstDay = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+    const startWeekday = firstDay.getDay();
+    const daysInMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth()+1, 0).getDate();
+    const daysInPrevMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 0).getDate();
+    const todayKey = toKey(new Date());
+    const selectedKey = toKey(selectedDate);
+
+    const sessionsByDate = {};
+    allSessions.forEach(s => { (sessionsByDate[s.date] = sessionsByDate[s.date] || []).push(s); });
+
+    const cells = [];
+    for(let i=startWeekday-1;i>=0;i--) cells.push({ day: daysInPrevMonth-i, other:true });
+    for(let d=1; d<=daysInMonth; d++) cells.push({ day:d, other:false, date:new Date(viewMonth.getFullYear(), viewMonth.getMonth(), d) });
+    let nextDay = 1;
+    while(cells.length % 7 !== 0 || cells.length < 35){ cells.push({ day: nextDay++, other:true }); }
+
+    cells.forEach(c => {
+      const cell = document.createElement('div');
+      cell.className = 'cal-cell';
+      if(c.other){ cell.classList.add('other-month'); cell.innerHTML = `<span class="cal-daynum">${c.day}</span>`; calGrid.appendChild(cell); return; }
+      const key = toKey(c.date);
+      if(key === todayKey) cell.classList.add('today');
+      if(key === selectedKey) cell.classList.add('selected');
+      const daySessions = sessionsByDate[key] || [];
+      let pillsHtml = '';
+      daySessions.slice(0,4).forEach(s => { pillsHtml += `<span class="cal-pill" style="background:${s.color_tag || colorForSubject(s.subject)}"></span>`; });
+      if(daySessions.length > 4) pillsHtml += `<span class="cal-more">+${daySessions.length-4}</span>`;
+      cell.innerHTML = `
+        <span class="cal-daynum">${c.day}</span>
+        <div class="cal-pills">${pillsHtml}</div>
+        <div class="cal-add-hint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg></div>
+      `;
+      cell.addEventListener('click', () => { selectedDate = c.date; renderCalendar(); renderSchedule(); });
+      calGrid.appendChild(cell);
+    });
+  }
+
+  document.getElementById('calPrevBtn').addEventListener('click', () => { viewMonth.setMonth(viewMonth.getMonth()-1); renderCalendar(); renderMonthChips(); });
+  document.getElementById('calNextBtn').addEventListener('click', () => { viewMonth.setMonth(viewMonth.getMonth()+1); renderCalendar(); renderMonthChips(); });
+  document.getElementById('calTodayBtn').addEventListener('click', () => {
+    viewMonth = new Date(); viewMonth.setDate(1); selectedDate = new Date();
+    renderCalendar(); renderSchedule(); renderMonthChips();
+  });
+
+  // ---------- Schedule list ----------
+  const schedList = document.getElementById('schedList');
+  const schedDateLabel = document.getElementById('schedDateLabel');
+
+  function fmtDateLabel(d){
+    if(toKey(d) === toKey(new Date())) return 'Today';
+    return d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric' });
+  }
+
+  function renderSchedule(){
+    schedDateLabel.textContent = fmtDateLabel(selectedDate);
+    const key = toKey(selectedDate);
+    const rows = allSessions.filter(s => s.date === key);
+    schedList.innerHTML = '';
+    if(rows.length === 0){
+      schedList.innerHTML = `<div class="sched-empty">No sessions planned for this day.<span>Pick a color and add one — it'll show right here.</span><button class="add-mini" id="emptyAddBtn">+ Add to ${fmtDateLabel(selectedDate)}</button></div>`;
+      document.getElementById('emptyAddBtn').addEventListener('click', () => openModal(selectedDate));
+      return;
+    }
+    rows.forEach(s => {
+      const color = s.color_tag || colorForSubject(s.subject);
+      const row = document.createElement('div');
+      row.className = 'sched-row';
+      row.style.setProperty('--row-color', color);
+      row.innerHTML = `
+        <div class="sched-check ${s.completed ? 'done':''}" data-id="${s.id}">${s.completed ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>' : ''}</div>
+        <div class="sched-body">
+          <b class="${s.completed?'done-text':''}">${s.subject ? s.subject+' — ' : ''}${s.topic}</b>
+          <span>${s.duration_minutes || 0} min logged</span>
+        </div>
+        <div class="sched-actions">
+          <div class="sched-icbtn" data-start="${s.id}" title="Start timer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+          <div class="sched-icbtn danger" data-del="${s.id}" title="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a1 1 0 011-1h6a1 1 0 011 1v2m2 0v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6h14z"/></svg></div>
+        </div>
+      `;
+      schedList.appendChild(row);
+    });
+
+    schedList.querySelectorAll('.sched-check').forEach(el => {
+      el.addEventListener('click', async () => {
+        const id = el.dataset.id;
+        const row = allSessions.find(s => String(s.id) === id);
+        const { error } = await supabase.from('study_sessions').update({ completed: !row.completed }).eq('id', id);
+        if(error){ toast('Update failed: ' + error.message); return; }
+        row.completed = !row.completed; renderSchedule();
+      });
+    });
+    schedList.querySelectorAll('[data-del]').forEach(el => {
+      el.addEventListener('click', async () => {
+        const id = el.dataset.del;
+        if(!confirm('Delete this session?')) return;
+        const { error } = await supabase.from('study_sessions').delete().eq('id', id);
+        if(error){ toast('Delete failed: ' + error.message); return; }
+        allSessions = allSessions.filter(s => String(s.id) !== id);
+        renderCalendar(); renderSchedule(); renderMonthChips();
+        toast('Session deleted');
+      });
+    });
+    schedList.querySelectorAll('[data-start]').forEach(el => {
+      el.addEventListener('click', () => {
+        const row = allSessions.find(s => String(s.id) === el.dataset.start);
+        startLinkedSession(row);
+      });
+    });
+  }
+
+  // ---------- Modal ----------
+  const modalOverlay = document.getElementById('modalOverlay');
+  const fDate = document.getElementById('fDate');
+  const fSubject = document.getElementById('fSubject');
+  const fTopic = document.getElementById('fTopic');
+  const fDuration = document.getElementById('fDuration');
+  const swatchRow = document.getElementById('swatchRow');
+
+  PALETTE.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch'; sw.style.background = c; sw.dataset.color = c;
+    sw.addEventListener('click', () => {
+      pickedColor = c;
+      swatchRow.querySelectorAll('.swatch').forEach(s => s.classList.remove('picked'));
+      sw.classList.add('picked');
+    });
+    swatchRow.appendChild(sw);
+  });
+
+  function openModal(date){
+    fDate.value = toKey(date || selectedDate);
+    fSubject.value = ''; fTopic.value = ''; fDuration.value = '';
+    pickedColor = null;
+    swatchRow.querySelectorAll('.swatch').forEach(s => s.classList.remove('picked'));
+    modalOverlay.classList.add('open');
+    setTimeout(()=> fTopic.focus(), 200);
+  }
+  function closeModal(){ modalOverlay.classList.remove('open'); }
+
+  document.getElementById('planBtn').addEventListener('click', () => openModal(selectedDate));
+  document.getElementById('addMiniBtn').addEventListener('click', () => openModal(selectedDate));
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  document.getElementById('fCancelBtn').addEventListener('click', closeModal);
+  modalOverlay.addEventListener('click', (e) => { if(e.target === modalOverlay) closeModal(); });
+
+  document.getElementById('fSaveBtn').addEventListener('click', async () => {
+    const topic = fTopic.value.trim();
+    const subject = fSubject.value.trim();
+    const duration = parseInt(fDuration.value, 10) || 0;
+    const dateVal = fDate.value;
+    if(!topic){ toast('Please enter a topic'); return; }
+    if(!dateVal){ toast('Please pick a date'); return; }
+    const color = pickedColor || colorForSubject(subject);
+    const { data, error } = await supabase.from('study_sessions').insert({
+      user_id: user.id, date: dateVal, topic, subject: subject || null,
+      duration_minutes: duration, completed: duration > 0, color_tag: color
+    }).select().single();
+    if(error){ toast('Save failed: ' + error.message); return; }
+    allSessions.push(data);
+    closeModal();
+    const jump = new Date(dateVal+'T00:00:00');
+    viewMonth = new Date(jump.getFullYear(), jump.getMonth(), 1);
+    selectedDate = jump;
+    renderCalendar(); renderSchedule(); renderMonthChips();
+    toast('Session planned for ' + fmtDateLabel(jump));
+  });
+
+  const subjectList = document.getElementById('subjectList');
+  function refreshSubjectList(){
+    const subs = [...new Set(allSessions.map(s=>s.subject).filter(Boolean))];
+    subjectList.innerHTML = subs.map(s=>`<option value="${s}">`).join('');
+  }
+
+  // ---------- Timer ----------
+  let timerSeconds = 0, timerInterval = null, timerRunning = false, linkedSessionId = null;
+  const timerDisplay = document.getElementById('timerDisplay');
+  const timerRing = document.getElementById('timerRing');
+  const timerStatus = document.getElementById('timerStatus');
+  const timerTopicInput = document.getElementById('timerTopic');
+  const timerLinked = document.getElementById('timerLinked');
+  const startBtn = document.getElementById('timerStartBtn');
+  const pauseBtn = document.getElementById('timerPauseBtn');
+  const stopBtn = document.getElementById('timerStopBtn');
+
+  function fmtTime(sec){ const m = Math.floor(sec/60).toString().padStart(2,'0'); const s = (sec%60).toString().padStart(2,'0'); return `${m}:${s}`; }
+  function tickTimer(){
+    timerSeconds++;
+    timerDisplay.textContent = fmtTime(timerSeconds);
+    timerRing.style.setProperty('--pct', Math.min(100, (timerSeconds % 3600) / 36));
+  }
+  function startLinkedSession(row){
+    linkedSessionId = row.id;
+    timerTopicInput.value = row.subject ? `${row.subject} — ${row.topic}` : row.topic;
+    timerLinked.textContent = 'Linked to existing session — will update it on stop';
+    window.scrollTo({ top: 0, behavior:'smooth' });
+  }
+  startBtn.addEventListener('click', () => {
+    if(timerRunning) return;
+    if(!timerTopicInput.value.trim()){ toast("Enter what you're studying first"); return; }
+    timerRunning = true;
+    timerInterval = setInterval(tickTimer, 1000);
+    startBtn.style.display = 'none'; pauseBtn.style.display = 'flex'; stopBtn.style.display = 'flex';
+    timerStatus.textContent = 'Running…';
+  });
+  pauseBtn.addEventListener('click', () => {
+    clearInterval(timerInterval); timerRunning = false;
+    pauseBtn.style.display = 'none'; startBtn.style.display = 'flex';
+    timerStatus.textContent = 'Paused';
+  });
+  stopBtn.addEventListener('click', async () => {
+    clearInterval(timerInterval);
+    const minutes = Math.max(1, Math.round(timerSeconds/60));
+    try{
+      if(linkedSessionId){
+        const row = allSessions.find(s => s.id === linkedSessionId);
+        const newDuration = (row?.duration_minutes || 0) + minutes;
+        const { error } = await supabase.from('study_sessions').update({ duration_minutes:newDuration, completed:true }).eq('id', linkedSessionId);
+        if(error) throw error;
+        if(row){ row.duration_minutes = newDuration; row.completed = true; }
+      } else {
+        const topicVal = timerTopicInput.value.trim();
+        const { data, error } = await supabase.from('study_sessions').insert({
+          user_id: user.id, date: toKey(new Date()), topic: topicVal, subject:null,
+          duration_minutes: minutes, completed:true, color_tag: colorForSubject(null)
+        }).select().single();
+        if(error) throw error;
+        allSessions.push(data);
+      }
+      toast(`Saved ${minutes} min to Study Sessions`);
+    } catch(err){ toast('Could not save: ' + err.message); }
+    timerSeconds = 0; linkedSessionId = null;
+    timerDisplay.textContent = '00:00'; timerRing.style.setProperty('--pct', 0);
+    timerTopicInput.value = ''; timerLinked.textContent = ''; timerStatus.textContent = 'Not running';
+    startBtn.style.display = 'flex'; pauseBtn.style.display = 'none'; stopBtn.style.display = 'none';
+    renderCalendar(); renderSchedule(); renderMonthChips();
+  });
+
+  await loadSessions();
+  refreshSubjectList();
+</script>
+</body>
+</html>

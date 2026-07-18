@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in — Vibe Campus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07070a;
+    --bg-2:#0b0d1a;
+    --card:rgba(18,20,28,0.82);
+    --card-hover:rgba(24,27,38,0.9);
+    --card-border:rgba(255,255,255,0.08);
+    --card-border-hover:rgba(180,175,255,0.28);
+    --card-blur:16px;
+    --text:#ffffff;
+    --text-dim:rgba(255,255,255,0.72);
+    --text-faint:rgba(255,255,255,0.45);
+    --indigo:#7c6bff;
+    --indigo-2:#5b4fe0;
+    --amber:#ffb454;
+    --amber-2:#ff8a5c;
+    --teal:#33d9c4;
+    --pink:#ff6bb3;
+    --blue:#4d9fff;
+    --radius: 22px;
+    --ease: cubic-bezier(.4,0,.2,1);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--bg); color:var(--text); font-family:'Inter', sans-serif;
+    line-height:1.5; overflow-x:hidden; -webkit-font-smoothing:antialiased;
+    position:relative; min-height:100vh;
+  }
+
+  .glow-field{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .glow-field::after{
+    content:''; position:absolute; inset:0;
+    background:radial-gradient(ellipse 900px 700px at 50% 40%, rgba(7,7,10,0) 0%, rgba(7,7,10,0.55) 70%, rgba(7,7,10,0.85) 100%);
+  }
+  .glow-field .blob{ position:absolute; border-radius:50%; filter:blur(110px); opacity:0.22; }
+  .b1{ width:480px; height:480px; top:-180px; left:-160px; background:var(--indigo); opacity:0.18; animation:drift1 26s ease-in-out infinite; }
+  .b2{ width:420px; height:420px; top:60px; right:-180px; background:var(--teal); opacity:0.13; animation:drift2 30s ease-in-out infinite; }
+  .b3{ width:380px; height:380px; bottom:-160px; left:-140px; background:var(--amber); opacity:0.1; animation:drift1 34s ease-in-out infinite reverse; }
+  @keyframes drift1{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(30px,45px); } }
+  @keyframes drift2{ 0%,100%{ transform:translate(0,0); } 50%{ transform:translate(-40px,30px); } }
+
+  @media (max-width:768px){
+    .glow-field .blob{ filter:blur(80px); }
+    .b1{ width:280px; height:280px; opacity:0.14; }
+    .b2{ width:240px; height:240px; opacity:0.1; }
+    .b3{ width:240px; height:240px; opacity:0.08; }
+  }
+
+  .particles-field{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .particle{ position:absolute; border-radius:50%; background:#fff; animation:float ease-in-out infinite; }
+  @keyframes float{ 0%,100%{ transform:translateY(0) translateX(0); opacity:var(--p-op-lo,0.06); } 50%{ transform:translateY(var(--p-rise,-18px)) translateX(var(--p-drift,6px)); opacity:var(--p-op-hi,0.32); } }
+
+  .grain{
+    position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.035; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  h1,h2,h3, .logo, .btn-primary, .btn-ghost, .auth-tab, .field label{ font-family:'Sora', sans-serif; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  a{ color:inherit; text-decoration:none; }
+  img,svg{ display:block; }
+
+  /* ---------- NAV ---------- */
+  header.nav{
+    position:relative; z-index:20;
+    padding:20px 32px; display:flex; align-items:center; justify-content:space-between;
+  }
+  .logo{ font-weight:700; font-size:19px; letter-spacing:-0.01em; display:flex; align-items:center; gap:9px; line-height:1; }
+  .logo-mark{ width:28px; height:28px; border-radius:9px; flex-shrink:0; background:linear-gradient(135deg, var(--indigo), var(--teal)); box-shadow:0 0 14px rgba(124,107,255,0.4); }
+  .logo span{ color:var(--amber); }
+  .back-link{ font-size:13.5px; color:var(--text-dim); display:flex; align-items:center; gap:6px; transition:color .3s var(--ease); }
+  .back-link:hover{ color:var(--text); }
+  .back-link svg{ width:15px; height:15px; }
+
+  /* ---------- AUTH LAYOUT ---------- */
+  .auth-wrap{
+    position:relative; z-index:2; min-height:calc(100vh - 76px);
+    display:flex; align-items:center; justify-content:center;
+    padding:24px 20px 60px;
+  }
+  .auth-card{
+    width:100%; max-width:420px;
+    background:var(--card); border:1px solid var(--card-border); border-radius:26px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 30px 70px -30px rgba(0,0,0,0.75);
+    padding:36px 32px 32px;
+  }
+  .auth-head{ text-align:center; margin-bottom:26px; }
+  .auth-icon{
+    width:52px; height:52px; border-radius:16px; margin:0 auto 18px;
+    background:linear-gradient(135deg, var(--indigo), var(--indigo-2));
+    display:flex; align-items:center; justify-content:center; color:#fff;
+    box-shadow:0 10px 26px -8px rgba(124,107,255,0.55);
+  }
+  .auth-icon svg{ width:24px; height:24px; }
+  .auth-head h1{ font-size:22px; font-weight:700; letter-spacing:-0.01em; margin-bottom:6px; }
+  .auth-head p{ font-size:13.5px; color:var(--text-dim); }
+
+  /* segmented tabs */
+  .auth-tabs{
+    display:flex; background:rgba(255,255,255,0.04); border:1px solid var(--card-border);
+    border-radius:14px; padding:4px; margin-bottom:26px; position:relative;
+  }
+  .auth-tab{
+    flex:1; text-align:center; padding:10px 0; font-size:13.5px; font-weight:600; color:var(--text-faint);
+    border-radius:10px; cursor:pointer; position:relative; z-index:2; transition:color .35s var(--ease); background:none; border:none;
+  }
+  .auth-tab.active{ color:#08090f; }
+  .auth-tabs-highlight{
+    position:absolute; top:4px; left:4px; width:calc(50% - 4px); height:calc(100% - 8px);
+    background:linear-gradient(120deg, var(--indigo-2), var(--indigo) 55%, var(--amber));
+    border-radius:10px; transition:transform .4s var(--ease); z-index:1;
+    box-shadow:0 6px 16px -6px rgba(124,107,255,0.6);
+  }
+  .auth-tabs[data-active="signup"] .auth-tabs-highlight{ transform:translateX(100%); }
+
+  /* forms */
+  .auth-form{ display:none; }
+  .auth-form.active{ display:block; animation:formIn .4s var(--ease); }
+  @keyframes formIn{ from{ opacity:0; transform:translateY(6px);} to{ opacity:1; transform:translateY(0);} }
+
+  .field{ margin-bottom:16px; }
+  .field label{ display:block; font-size:12.5px; font-weight:600; color:var(--text-dim); margin-bottom:7px; }
+  .field-input{ position:relative; }
+  .field-input svg.icon{
+    position:absolute; left:14px; top:50%; transform:translateY(-50%); width:17px; height:17px; color:var(--text-faint); pointer-events:none;
+  }
+  .field-input input{
+    width:100%; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); border-radius:12px;
+    padding:12px 14px 12px 42px; font-size:14px; color:var(--text); font-family:'Inter',sans-serif;
+    transition:border-color .3s var(--ease), background .3s var(--ease);
+  }
+  .field-input input::placeholder{ color:var(--text-faint); }
+  .field-input input:focus{ outline:none; border-color:rgba(180,175,255,0.5); background:rgba(255,255,255,0.06); }
+  .field-input .toggle-eye{
+    position:absolute; right:12px; top:50%; transform:translateY(-50%); width:17px; height:17px; color:var(--text-faint);
+    cursor:pointer; background:none; border:none; padding:0; display:flex;
+  }
+  .toggle-eye:hover{ color:var(--text-dim); }
+
+  .field-row{ display:flex; justify-content:flex-end; margin:-8px 0 16px; }
+  .field-row a{ font-size:12.5px; color:var(--teal); font-weight:600; }
+  .field-row a:hover{ text-decoration:underline; }
+
+  .terms-row{ display:flex; align-items:flex-start; gap:9px; margin-bottom:18px; }
+  .terms-row input{ margin-top:3px; accent-color:var(--indigo); flex-shrink:0; }
+  .terms-row label{ font-size:12.5px; color:var(--text-faint); line-height:1.55; }
+  .terms-row a{ color:var(--text-dim); text-decoration:underline; }
+
+  .btn-primary{
+    width:100%; display:flex; align-items:center; justify-content:center; gap:8px;
+    background:linear-gradient(120deg, var(--indigo-2), var(--indigo) 50%, var(--amber));
+    color:#08090f; font-weight:700; font-size:14.5px;
+    padding:13px; border-radius:12px; border:none; cursor:pointer;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.12) inset, 0 10px 24px -8px rgba(124,107,255,0.6);
+    transition:transform .35s var(--ease), box-shadow .35s var(--ease), opacity .3s var(--ease);
+    position:relative; overflow:hidden;
+  }
+  .btn-primary::after{
+    content:''; position:absolute; inset:0; background:linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.3) 50%, transparent 70%);
+    transform:translateX(-100%); transition:transform .6s var(--ease);
+  }
+  .btn-primary:hover::after{ transform:translateX(100%); }
+  .btn-primary:hover{ transform:translateY(-1px); box-shadow:0 0 0 1px rgba(255,255,255,0.18) inset, 0 14px 30px -8px rgba(124,107,255,0.7); }
+  .btn-primary:active{ transform:scale(0.98); }
+  .btn-primary:disabled{ opacity:0.6; cursor:not-allowed; transform:none; }
+
+  .spinner{
+    width:15px; height:15px; border-radius:50%; border:2px solid rgba(8,9,15,0.3); border-top-color:#08090f;
+    animation:spin .7s linear infinite; display:none;
+  }
+  .btn-primary.loading .spinner{ display:inline-block; }
+  .btn-primary.loading .btn-label{ display:none; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .divider{ display:flex; align-items:center; gap:12px; margin:22px 0; }
+  .divider::before, .divider::after{ content:''; flex:1; height:1px; background:rgba(255,255,255,0.08); }
+  .divider span{ font-size:11.5px; color:var(--text-faint); letter-spacing:0.06em; }
+
+  .btn-google{
+    width:100%; display:flex; align-items:center; justify-content:center; gap:10px;
+    background:rgba(255,255,255,0.04); border:1px solid var(--card-border); border-radius:12px;
+    padding:12px; font-size:14px; font-weight:600; color:var(--text); cursor:pointer;
+    transition:background .3s var(--ease), border-color .3s var(--ease), transform .3s var(--ease);
+    font-family:'Inter',sans-serif;
+  }
+  .btn-google:hover{ background:rgba(255,255,255,0.07); border-color:rgba(255,255,255,0.18); }
+  .btn-google:active{ transform:scale(0.98); }
+  .btn-google svg{ width:18px; height:18px; }
+
+  .auth-switch{ text-align:center; margin-top:22px; font-size:13px; color:var(--text-faint); }
+  .auth-switch b{ color:var(--teal); cursor:pointer; font-weight:600; }
+  .auth-switch b:hover{ text-decoration:underline; }
+
+  .msg{
+    font-size:12.5px; padding:10px 14px; border-radius:10px; margin-bottom:16px; display:none; align-items:center; gap:8px;
+    line-height:1.5;
+  }
+  .msg.show{ display:flex; }
+  .msg.error{ background:rgba(255,107,179,0.1); border:1px solid rgba(255,107,179,0.3); color:#ffb8d9; }
+  .msg.success{ background:rgba(51,217,196,0.1); border:1px solid rgba(51,217,196,0.3); color:#8ff2e4; }
+  .msg svg{ width:15px; height:15px; flex-shrink:0; }
+
+  @media (max-width:480px){
+    header.nav{ padding:16px 20px; }
+    .logo{ font-size:16px; }
+    .logo-mark{ width:23px; height:23px; }
+    .auth-card{ padding:30px 22px 26px; border-radius:22px; }
+    .back-link span{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="glow-field">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+<div class="grain"></div>
+<div class="particles-field" id="particlesField"></div>
+
+<header class="nav">
+  <a class="logo" href="index.html"><span class="logo-mark"></span>Vibe<span>Campus</span></a>
+  <a class="back-link" href="index.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    <span>Back to home</span>
+  </a>
+</header>
+
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-head">
+      <div class="auth-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>
+      </div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p id="authSub">Log in to keep your streak alive.</p>
+    </div>
+
+    <div class="auth-tabs" id="authTabs" data-active="login">
+      <div class="auth-tabs-highlight"></div>
+      <button class="auth-tab active" data-tab="login" type="button">Log in</button>
+      <button class="auth-tab" data-tab="signup" type="button">Sign up</button>
+    </div>
+
+    <div class="msg error" id="msgError"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span id="msgErrorText"></span></div>
+    <div class="msg success" id="msgSuccess"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span id="msgSuccessText"></span></div>
+
+    <!-- LOGIN FORM -->
+    <form class="auth-form active" id="loginForm" data-form="login">
+      <div class="field">
+        <label>Email</label>
+        <div class="field-input">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+          <input type="email" required placeholder="you@campus.edu" id="loginEmail" autocomplete="email">
+        </div>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="field-input">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+          <input type="password" required placeholder="Enter your password" id="loginPassword" autocomplete="current-password">
+          <button type="button" class="toggle-eye" data-target="loginPassword">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="field-row"><a href="#" id="forgotLink">Forgot password?</a></div>
+      <button type="submit" class="btn-primary" id="loginBtn">
+        <span class="spinner"></span><span class="btn-label">Log in</span>
+      </button>
+    </form>
+
+    <!-- SIGNUP FORM -->
+    <form class="auth-form" id="signupForm" data-form="signup">
+      <div class="field">
+        <label>Full name</label>
+        <div class="field-input">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0114 0v1"/></svg>
+          <input type="text" required placeholder="Your full name" id="signupName" autocomplete="name">
+        </div>
+      </div>
+      <div class="field">
+        <label>Email</label>
+        <div class="field-input">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 7l10 6 10-6"/></svg>
+          <input type="email" required placeholder="you@campus.edu" id="signupEmail" autocomplete="email">
+        </div>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div class="field-input">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+          <input type="password" required minlength="6" placeholder="At least 6 characters" id="signupPassword" autocomplete="new-password">
+          <button type="button" class="toggle-eye" data-target="signupPassword">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="terms-row">
+        <input type="checkbox" id="termsCheck" required>
+        <label for="termsCheck">I agree to the <a href="legal.html">Terms of Service</a> and <a href="legal.html">Privacy Policy</a>.</label>
+      </div>
+      <button type="submit" class="btn-primary" id="signupBtn">
+        <span class="spinner"></span><span class="btn-label">Create account</span>
+      </button>
+    </form>
+
+    <div class="divider"><span>OR CONTINUE WITH</span></div>
+
+    <button type="button" class="btn-google" id="googleBtn">
+      <svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.4 29.3 35 24 35c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.6 18.9 13 24 13c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34.6 7.1 29.6 5 24 5c-7.6 0-14.2 4.3-17.7 10.6z"/><path fill="#4CAF50" d="M24 45c5.5 0 10.4-1.9 14.2-5.1l-6.5-5.5C29.6 36 26.9 37 24 37c-5.3 0-9.7-3.4-11.3-8.1l-6.5 5C9.7 40.6 16.3 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.2 5.7l6.5 5.5C41.8 36 45 30.5 45 24c0-1.4-.1-2.7-.4-3.5z"/></svg>
+      <span id="googleBtnLabel">Continue with Google</span>
+    </button>
+
+    <div class="auth-switch" id="loginSwitch">
+      Don't have an account? <b data-goto="signup">Sign up free</b>
+    </div>
+    <div class="auth-switch" id="signupSwitch" style="display:none;">
+      Already have an account? <b data-goto="login">Log in</b>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---------- UI-only logic (works independently of Supabase loading) ----------
+  const tabs = document.querySelectorAll('.auth-tab');
+  const tabsWrap = document.getElementById('authTabs');
+  const forms = document.querySelectorAll('.auth-form');
+  const authTitle = document.getElementById('authTitle');
+  const authSub = document.getElementById('authSub');
+  const loginSwitch = document.getElementById('loginSwitch');
+  const signupSwitch = document.getElementById('signupSwitch');
+  const msgError = document.getElementById('msgError');
+  const msgSuccess = document.getElementById('msgSuccess');
+
+  function hideMsg(){
+    msgError.classList.remove('show');
+    msgSuccess.classList.remove('show');
+  }
+  function showError(text){
+    msgSuccess.classList.remove('show');
+    document.getElementById('msgErrorText').textContent = text;
+    msgError.classList.add('show');
+  }
+  function showSuccess(text){
+    msgError.classList.remove('show');
+    document.getElementById('msgSuccessText').textContent = text;
+    msgSuccess.classList.add('show');
+  }
+  function setLoading(btn, loading){
+    btn.classList.toggle('loading', loading);
+    btn.disabled = loading;
+  }
+
+  function setMode(mode){
+    tabsWrap.dataset.active = mode;
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === mode));
+    forms.forEach(f => f.classList.toggle('active', f.dataset.form === mode));
+    hideMsg();
+    if(mode === 'login'){
+      authTitle.textContent = 'Welcome back';
+      authSub.textContent = 'Log in to keep your streak alive.';
+      loginSwitch.style.display = 'block';
+      signupSwitch.style.display = 'none';
+    } else {
+      authTitle.textContent = 'Create your account';
+      authSub.textContent = 'Start free — no credit card needed.';
+      loginSwitch.style.display = 'none';
+      signupSwitch.style.display = 'block';
+    }
+  }
+  tabs.forEach(t => t.addEventListener('click', () => setMode(t.dataset.tab)));
+  document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', () => setMode(el.dataset.goto)));
+
+  document.querySelectorAll('.toggle-eye').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.target);
+      input.type = input.type === 'password' ? 'text' : 'password';
+    });
+  });
+
+  // Ambient particles - same soft, sparse system as the rest of the site
+  (function(){
+    const field = document.getElementById('particlesField');
+    const isMobile = window.innerWidth < 768;
+    const count = isMobile ? 10 : 16;
+    for(let i=0;i<count;i++){
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const depth = Math.random();
+      const size = (depth*2 + 1).toFixed(1);
+      const top = (Math.random()*100).toFixed(2);
+      const left = (Math.random()*100).toFixed(2);
+      const dur = (Math.random()*14 + 14).toFixed(1);
+      const delay = (Math.random()*10).toFixed(1);
+      const rise = -(Math.random()*20 + 10).toFixed(0);
+      const drift = (Math.random()*14 - 7).toFixed(0);
+      const opHi = (0.12 + depth*0.28).toFixed(2);
+      const opLo = (opHi*0.25).toFixed(2);
+      const blur = (2.4 - depth*1.8).toFixed(1);
+      p.style.width = size+'px';
+      p.style.height = size+'px';
+      p.style.top = top+'%';
+      p.style.left = left+'%';
+      p.style.filter = 'blur('+blur+'px)';
+      p.style.setProperty('--p-rise', rise+'px');
+      p.style.setProperty('--p-drift', drift+'px');
+      p.style.setProperty('--p-op-hi', opHi);
+      p.style.setProperty('--p-op-lo', opLo);
+      p.style.animationDuration = dur+'s';
+      p.style.animationDelay = delay+'s';
+      field.appendChild(p);
+    }
+  })();
+</script>
+
+<script type="module">
+  // ---------- Supabase-dependent logic ----------
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+  const SUPABASE_URL = 'https://aojnytjmwqlvrhxpepnm.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvam55dGptd3FsdnJoeHBlcG5tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2NTE2MDcsImV4cCI6MjA5OTIyNzYwN30.m_Ip4FxNfFpXj-Ibmb99T-1hQzOgJRoOZXW5OBb_oio';
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  // Redirect if already logged in
+  supabase.auth.getSession().then(({ data }) => {
+    if (data.session) window.location.href = 'dashboard.html';
+  });
+
+  // ---------- Login ----------
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideMsg();
+    const btn = document.getElementById('loginBtn');
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    setLoading(btn, true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(btn, false);
+    if(error){ showError(error.message); return; }
+    window.location.href = 'dashboard.html';
+  });
+
+  // ---------- Signup ----------
+  document.getElementById('signupForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideMsg();
+    const btn = document.getElementById('signupBtn');
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim();
+    const password = document.getElementById('signupPassword').value;
+    setLoading(btn, true);
+    const { data, error } = await supabase.auth.signUp({
+      email, password,
+      options: { data: { full_name: name } }
+    });
+    setLoading(btn, false);
+    if(error){ showError(error.message); return; }
+    if(data.session){
+      window.location.href = 'dashboard.html';
+    } else {
+      showSuccess('Account created — check your email to confirm before logging in.');
+    }
+  });
+
+  // ---------- Forgot password ----------
+  document.getElementById('forgotLink').addEventListener('click', async (e) => {
+    e.preventDefault();
+    hideMsg();
+    const email = document.getElementById('loginEmail').value.trim();
+    if(!email){ showError('Enter your email above first, then click "Forgot password?"'); return; }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin + window.location.pathname.replace('login.html','reset-password.html')
+    });
+    if(error){ showError(error.message); return; }
+    showSuccess('Password reset link sent to ' + email);
+  });
+
+  // ---------- Google OAuth ----------
+  document.getElementById('googleBtn').addEventListener('click', async () => {
+    hideMsg();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin + '/dashboard.html' }
+    });
+    if(error) showError(error.message);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Vibe Campus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07070a;
+    --bg-2:#0b0d1a;
+    --card:rgba(18,20,28,0.82);
+    --card-hover:rgba(24,27,38,0.9);
+    --card-border:rgba(255,255,255,0.08);
+    --card-border-hover:rgba(180,175,255,0.28);
+    --card-blur:16px;
+    --text:#ffffff;
+    --text-dim:rgba(255,255,255,0.72);
+    --text-faint:rgba(255,255,255,0.45);
+    --indigo:#7c6bff;
+    --indigo-2:#5b4fe0;
+    --amber:#ffb454;
+    --amber-2:#ff8a5c;
+    --teal:#33d9c4;
+    --pink:#ff6bb3;
+    --blue:#4d9fff;
+    --radius:22px;
+    --ease: cubic-bezier(.4,0,.2,1);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg); color:var(--text); font-family:'Inter',sans-serif;
+    line-height:1.5; overflow-x:hidden; -webkit-font-smoothing:antialiased; position:relative;
+  }
+  a{ color:inherit; text-decoration:none; }
+  img,svg{ display:block; }
+  h1,h2,h3,.logo,.btn-primary,.btn-ghost,.stat-num,.card-title{ font-family:'Sora',sans-serif; }
+  .mono{ font-family:'JetBrains Mono',monospace; }
+
+  .glow-field{ position:fixed; inset:0; z-index:0; pointer-events:none; overflow:hidden; }
+  .glow-field::after{ content:''; position:absolute; inset:0; background:radial-gradient(ellipse 900px 700px at 50% 30%, rgba(7,7,10,0) 0%, rgba(7,7,10,0.55) 70%, rgba(7,7,10,0.85) 100%); }
+  .glow-field .blob{ position:absolute; border-radius:50%; filter:blur(110px); opacity:0.18; }
+  .b1{ width:460px; height:460px; top:-160px; left:-160px; background:var(--indigo); opacity:0.16; animation:drift1 26s ease-in-out infinite; }
+  .b2{ width:400px; height:400px; top:40px; right:-160px; background:var(--teal); opacity:0.12; animation:drift2 30s ease-in-out infinite; }
+  .b3{ width:420px; height:420px; top:1400px; left:-180px; background:var(--amber); opacity:0.1; animation:drift1 34s ease-in-out infinite reverse; }
+  @keyframes drift1{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(30px,45px);} }
+  @keyframes drift2{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(-40px,30px);} }
+  @media (max-width:768px){
+    .glow-field .blob{ filter:blur(80px); }
+    .b1{ width:260px; height:260px; opacity:0.12; }
+    .b2{ width:220px; height:220px; opacity:0.09; }
+    .b3{ width:240px; height:240px; opacity:0.07; }
+  }
+  .particles-field{ position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+  .particle{ position:absolute; border-radius:50%; background:#fff; animation:float ease-in-out infinite; }
+  @keyframes float{ 0%,100%{ transform:translateY(0) translateX(0); opacity:var(--p-op-lo,0.06);} 50%{ transform:translateY(var(--p-rise,-18px)) translateX(var(--p-drift,6px)); opacity:var(--p-op-hi,0.3);} }
+  .grain{ position:fixed; inset:0; pointer-events:none; z-index:1; opacity:0.035; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  .wrap{ max-width:1100px; margin:0 auto; padding:0 28px; position:relative; z-index:2; }
+
+  /* ---------- TOP BAR ---------- */
+  header.topbar{
+    position:sticky; top:0; z-index:60;
+    background:rgba(7,7,10,0.78); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid rgba(255,255,255,0.07);
+  }
+  .topbar-inner{ max-width:1100px; margin:0 auto; padding:14px 28px; display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .tb-left{ display:flex; align-items:center; gap:14px; }
+  .menu-btn{
+    width:38px; height:38px; border-radius:11px; background:rgba(255,255,255,0.05); border:1px solid var(--card-border);
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+    transition:background .3s var(--ease), border-color .3s var(--ease);
+  }
+  .menu-btn:hover{ background:rgba(255,255,255,0.09); }
+  .menu-btn svg{ width:18px; height:18px; color:var(--text); }
+  .logo{ font-weight:700; font-size:17px; letter-spacing:-0.01em; display:flex; align-items:center; gap:8px; }
+  .logo-mark{ width:26px; height:26px; border-radius:8px; background:linear-gradient(135deg,var(--indigo),var(--teal)); box-shadow:0 0 12px rgba(124,107,255,0.4); flex-shrink:0; }
+  .logo span{ color:var(--amber); }
+  .tb-right{ display:flex; align-items:center; gap:12px; }
+  .tb-streak{
+    display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; color:var(--amber);
+    background:rgba(255,180,84,0.1); border:1px solid rgba(255,180,84,0.25); padding:6px 12px; border-radius:999px;
+  }
+  .tb-avatar{
+    width:36px; height:36px; border-radius:50%; background:linear-gradient(135deg,var(--teal),var(--indigo));
+    display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:700; color:#fff; cursor:pointer; flex-shrink:0;
+  }
+
+  /* ---------- DRAWER ---------- */
+  .drawer-overlay{
+    position:fixed; inset:0; background:rgba(4,4,7,0.6); backdrop-filter:blur(2px); z-index:90;
+    opacity:0; pointer-events:none; transition:opacity .35s var(--ease);
+  }
+  .drawer-overlay.open{ opacity:1; pointer-events:auto; }
+  .drawer{
+    position:fixed; top:0; left:0; bottom:0; width:290px; z-index:95;
+    background:rgba(12,13,20,0.97); backdrop-filter:blur(20px); border-right:1px solid var(--card-border);
+    transform:translateX(-100%); transition:transform .4s var(--ease);
+    display:flex; flex-direction:column; padding:22px 18px;
+  }
+  .drawer.open{ transform:translateX(0); }
+  .drawer-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; padding:0 6px; }
+  .drawer-close{ width:32px; height:32px; border-radius:9px; background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-dim); }
+  .drawer-close svg{ width:16px; height:16px; }
+  .drawer-user{ display:flex; align-items:center; gap:12px; padding:12px; border-radius:14px; background:rgba(255,255,255,0.04); border:1px solid var(--card-border); margin-bottom:20px; }
+  .drawer-user .av{ width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,var(--teal),var(--indigo)); display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+  .drawer-user .name{ font-size:14px; font-weight:600; }
+  .drawer-user .mail{ font-size:11.5px; color:var(--text-faint); }
+  .drawer-nav{ display:flex; flex-direction:column; gap:3px; flex:1; }
+  .drawer-nav a{
+    display:flex; align-items:center; gap:13px; padding:11px 12px; border-radius:12px; font-size:14px; font-weight:500;
+    color:var(--text-dim); transition:background .25s var(--ease), color .25s var(--ease);
+  }
+  .drawer-nav a svg{ width:18px; height:18px; flex-shrink:0; }
+  .drawer-nav a:hover{ background:rgba(255,255,255,0.05); color:var(--text); }
+  .drawer-nav a.active{ background:linear-gradient(120deg, rgba(124,107,255,0.16), rgba(255,180,84,0.08)); color:var(--text); border:1px solid rgba(124,107,255,0.25); }
+  .drawer-nav a.premium{ color:var(--amber); }
+  .drawer-nav a.premium svg{ color:var(--amber); }
+  .drawer-divider{ height:1px; background:rgba(255,255,255,0.08); margin:12px 4px; }
+  .drawer-logout{
+    display:flex; align-items:center; gap:13px; padding:11px 12px; border-radius:12px; font-size:14px; font-weight:500;
+    color:var(--pink); cursor:pointer; background:none; border:none; width:100%; text-align:left; font-family:'Inter',sans-serif;
+  }
+  .drawer-logout:hover{ background:rgba(255,107,179,0.08); }
+  .drawer-logout svg{ width:18px; height:18px; }
+
+  /* ---------- MAIN ---------- */
+  main{ position:relative; z-index:2; padding:32px 0 80px; }
+  .greet h1{ font-size:clamp(22px,3vw,28px); font-weight:700; letter-spacing:-0.01em; margin-bottom:5px; }
+  .greet p{ color:var(--text-dim); font-size:14px; margin-bottom:28px; }
+
+  /* streak strip */
+  .streak-strip{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-bottom:28px;
+  }
+  .streak-item{
+    background:var(--card); border:1px solid var(--card-border); border-radius:18px; padding:18px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 16px 36px -26px rgba(0,0,0,0.6);
+    display:flex; align-items:center; gap:12px;
+  }
+  .streak-ic{ width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:#fff; }
+  .streak-ic svg{ width:20px; height:20px; }
+  .streak-ic.i1{ background:linear-gradient(135deg,#ffb454,#ff8a5c); box-shadow:0 8px 20px -6px rgba(255,180,84,0.5); }
+  .streak-ic.i2{ background:linear-gradient(135deg,#7c6bff,#5b4fe0); box-shadow:0 8px 20px -6px rgba(124,107,255,0.5); }
+  .streak-ic.i3{ background:linear-gradient(135deg,#33d9c4,#249e8f); box-shadow:0 8px 20px -6px rgba(51,217,196,0.5); }
+  .streak-val{ font-size:19px; font-weight:700; line-height:1.1; }
+  .streak-lbl{ font-size:12px; color:var(--text-faint); margin-top:2px; }
+
+  /* section heads */
+  .sec-title{ display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  .sec-title h2{ font-size:16.5px; font-weight:700; letter-spacing:-0.01em; }
+  .sec-title a{ font-size:12.5px; color:var(--teal); font-weight:600; }
+
+  /* stats grid */
+  .stats-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:34px; }
+  .stat-card{
+    background:var(--card); border:1px solid var(--card-border); border-radius:18px; padding:18px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 16px 36px -26px rgba(0,0,0,0.6);
+  }
+  .stat-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .stat-ic{ width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .stat-ic svg{ width:16px; height:16px; }
+  .stat-trend{ font-size:11px; font-weight:600; color:var(--teal); }
+  .stat-num{ font-size:22px; font-weight:700; }
+  .stat-lbl{ font-size:11.5px; color:var(--text-faint); margin-top:3px; }
+
+  @media (max-width:900px){ .stats-grid{ grid-template-columns:repeat(2,1fr); } }
+
+  /* quick access */
+  .quick-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:34px; }
+  .q-card{
+    background:var(--card); border:1px solid var(--card-border); border-radius:18px; padding:20px 16px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 16px 36px -26px rgba(0,0,0,0.6);
+    transition:transform .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease);
+    display:block;
+  }
+  .q-card:hover{ transform:translateY(-4px); border-color:var(--card-border-hover); box-shadow:inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 40px -24px rgba(0,0,0,0.65), 0 0 26px -10px rgba(124,107,255,0.3); }
+  .q-ic{ width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:#fff; margin-bottom:14px; }
+  .q-ic svg{ width:19px; height:19px; }
+  .q-card h3{ font-size:14.5px; font-weight:600; margin-bottom:4px; }
+  .q-card p{ font-size:12px; color:var(--text-faint); line-height:1.5; }
+
+  @media (max-width:900px){ .quick-grid{ grid-template-columns:repeat(2,1fr); } }
+  @media (max-width:520px){ .quick-grid{ grid-template-columns:1fr; } }
+
+  /* today focus */
+  .focus-card{
+    background:var(--card); border:1px solid var(--card-border); border-radius:20px; padding:22px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -26px rgba(0,0,0,0.6);
+    display:flex; align-items:center; gap:18px; margin-bottom:34px; flex-wrap:wrap;
+  }
+  .focus-ic{ width:52px; height:52px; border-radius:15px; background:linear-gradient(135deg,#7c6bff,#5b4fe0); box-shadow:0 10px 26px -8px rgba(124,107,255,0.55); display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; }
+  .focus-ic svg{ width:23px; height:23px; }
+  .focus-body{ flex:1; min-width:180px; }
+  .focus-body h3{ font-size:15.5px; font-weight:600; margin-bottom:4px; }
+  .focus-body p{ font-size:12.5px; color:var(--text-faint); margin-bottom:10px; }
+  .focus-bar{ height:6px; border-radius:5px; background:rgba(255,255,255,0.08); overflow:hidden; max-width:280px; }
+  .focus-bar i{ display:block; height:100%; border-radius:5px; background:linear-gradient(90deg,var(--indigo),var(--teal)); }
+  .focus-btn{
+    display:flex; align-items:center; gap:8px; background:linear-gradient(120deg,var(--indigo-2),var(--indigo) 55%,var(--amber));
+    color:#08090f; font-weight:700; font-size:13.5px; padding:11px 20px; border-radius:999px; border:none; cursor:pointer;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.12) inset, 0 8px 20px -8px rgba(124,107,255,0.55);
+    transition:transform .3s var(--ease); flex-shrink:0;
+  }
+  .focus-btn:hover{ transform:translateY(-2px); }
+
+  /* roadmap preview */
+  .roadmap-card{
+    background:var(--card); border:1px solid var(--card-border); border-radius:20px; padding:24px; margin-bottom:34px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.05), 0 18px 40px -26px rgba(0,0,0,0.6);
+  }
+  .rc-pill{ font-size:11px; font-weight:600; color:var(--indigo); background:rgba(124,107,255,0.14); border:1px solid rgba(124,107,255,0.3); padding:5px 12px; border-radius:999px; }
+  .rc-track{ position:relative; padding-left:22px; margin-top:20px; }
+  .rc-track::before{ content:''; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background:rgba(255,255,255,0.1); }
+  .rc-node{ position:relative; padding-bottom:22px; }
+  .rc-node:last-child{ padding-bottom:0; }
+  .rc-node::before{ content:''; position:absolute; left:-22px; top:2px; width:11px; height:11px; border-radius:50%; background:var(--bg-2); border:2px solid var(--indigo); }
+  .rc-node.done::before{ background:var(--amber); border-color:var(--amber); box-shadow:0 0 8px rgba(255,180,84,0.6); }
+  .rc-node.now::before{ box-shadow:0 0 0 4px rgba(255,180,84,0.18), 0 0 8px rgba(255,180,84,0.6); background:var(--amber); border-color:var(--amber); }
+  .rc-node b{ display:block; font-size:13.5px; font-weight:600; }
+  .rc-node span{ font-size:11.5px; color:var(--text-faint); }
+
+  /* premium teaser */
+  .premium-card{
+    position:relative; border-radius:20px; padding:26px; margin-bottom:34px; overflow:hidden;
+    background:var(--card); border:1px solid rgba(255,180,84,0.3);
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.06), 0 0 50px -20px rgba(255,180,84,0.2);
+  }
+  .premium-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; position:relative; z-index:2; }
+  .premium-head h2{ font-size:16.5px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .premium-head h2 svg{ width:17px; height:17px; color:var(--amber); }
+  .premium-price{ font-size:12.5px; color:var(--amber); font-weight:700; background:rgba(255,180,84,0.12); padding:5px 12px; border-radius:999px; border:1px solid rgba(255,180,84,0.3); }
+  .lb-blur{ filter:blur(4px); opacity:0.6; pointer-events:none; user-select:none; }
+  .lb-row{ display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.06); font-size:13.5px; }
+  .lb-rank{ width:22px; font-weight:700; color:var(--text-faint); }
+  .lb-name{ flex:1; font-weight:600; }
+  .lb-pts{ color:var(--text-faint); font-size:12px; }
+  .premium-overlay{
+    position:absolute; inset:0; z-index:3; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; text-align:center; padding:20px; background:linear-gradient(180deg, rgba(7,7,10,0) 0%, rgba(7,7,10,0.55) 40%, rgba(7,7,10,0.85) 100%);
+  }
+  .premium-lock{ width:46px; height:46px; border-radius:14px; background:linear-gradient(135deg,var(--amber),var(--amber-2)); display:flex; align-items:center; justify-content:center; box-shadow:0 10px 26px -8px rgba(255,180,84,0.6); }
+  .premium-lock svg{ width:21px; height:21px; color:#08090f; }
+  .premium-overlay p{ font-size:13px; color:var(--text-dim); max-width:260px; }
+  .premium-cta{
+    display:inline-flex; align-items:center; gap:8px; background:linear-gradient(120deg,var(--indigo-2),var(--indigo) 50%,var(--amber));
+    color:#08090f; font-weight:700; font-size:13.5px; padding:11px 22px; border-radius:999px;
+    box-shadow:0 0 0 1px rgba(255,255,255,0.12) inset, 0 8px 20px -8px rgba(124,107,255,0.55);
+    transition:transform .3s var(--ease);
+  }
+  .premium-cta:hover{ transform:translateY(-2px); }
+
+  /* activity feed */
+  .activity-list{ display:flex; flex-direction:column; gap:10px; margin-bottom:20px; }
+  .act-row{
+    display:flex; align-items:center; gap:13px; background:var(--card); border:1px solid var(--card-border);
+    border-radius:14px; padding:13px 16px;
+    backdrop-filter:blur(var(--card-blur)); -webkit-backdrop-filter:blur(var(--card-blur));
+  }
+  .act-ic{ width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; }
+  .act-ic svg{ width:15px; height:15px; }
+  .act-body{ flex:1; min-width:0; }
+  .act-body b{ font-size:13.5px; font-weight:600; display:block; }
+  .act-body span{ font-size:11.5px; color:var(--text-faint); }
+  .act-time{ font-size:11px; color:var(--text-faint); flex-shrink:0; }
+
+  @media (max-width:640px){
+    .wrap{ padding:0 18px; }
+    .topbar-inner{ padding:12px 18px; }
+    .streak-strip{ grid-template-columns:1fr; }
+    main{ padding:24px 0 90px; }
+  }
+</style>
+</head>
+<body>
+<div class="glow-field">
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+</div>
+<div class="grain"></div>
+<div class="particles-field" id="particlesField"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="tb-left">
+      <div class="menu-btn" id="menuBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </div>
+      <a class="logo" href="dashboard.html"><span class="logo-mark"></span>Vibe<span>Campus</span></a>
+    </div>
+    <div class="tb-right">
+      <div class="tb-streak">🔥 <span id="tbStreak">18</span>-day</div>
+      <div class="tb-avatar" id="tbAvatar">G</div>
+    </div>
+  </div>
+</header>
+
+<div class="drawer-overlay" id="drawerOverlay"></div>
+<nav class="drawer" id="drawer">
+  <div class="drawer-head">
+    <a class="logo" href="dashboard.html"><span class="logo-mark"></span>Vibe<span>Campus</span></a>
+    <div class="drawer-close" id="drawerClose">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </div>
+  </div>
+  <div class="drawer-user">
+    <div class="av" id="drawerAvatar">G</div>
+    <div>
+      <div class="name" id="drawerName">Guest Student</div>
+      <div class="mail" id="drawerEmail">—</div>
+    </div>
+  </div>
+  <div class="drawer-nav">
+    <a href="dashboard.html" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/></svg>Dashboard</a>
+    <a href="study-session.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>Study Sessions</a>
+    <a href="tests.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg>Practice Tests</a>
+    <a href="coach.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a3 3 0 013 3v7a3 3 0 01-3 3H9l-5 4V4z"/></svg>AI Study Coach</a>
+    <a href="career.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l5-9 4 5 3-5 4 9"/><circle cx="19" cy="6" r="2"/></svg>Career Roadmap</a>
+    <a href="profile.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0114 0v1"/></svg>Profile & Settings</a>
+    <div class="drawer-divider"></div>
+    <a href="premium.html" class="premium"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/></svg>Go Premium</a>
+  </div>
+  <div class="drawer-divider"></div>
+  <button class="drawer-logout" id="logoutBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+    Log out
+  </button>
+</nav>
+
+<main>
+  <div class="wrap">
+    <div class="greet">
+      <h1 id="greetTitle">Good evening, Guest 👋</h1>
+      <p>Here's where you stand today.</p>
+    </div>
+
+    <!-- streak strip -->
+    <div class="streak-strip">
+      <div class="streak-item">
+        <div class="streak-ic i1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c1 3-2 4-2 7a4 4 0 108 0c0-1.5-.7-2.2-1.3-3 .3 2-1 2.7-1.7 1.7C15.6 6 14 4.5 12 2z"/><path d="M8 22h8M12 18v4"/></svg></div>
+        <div><div class="streak-val" id="valStreak">0</div><div class="streak-lbl">Day streak</div></div>
+      </div>
+      <div class="streak-item">
+        <div class="streak-ic i2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.6 6.9L22 9.3l-5.4 4.8L18 22l-6-4-6 4 1.4-7.9L2 9.3l7.4-.4z"/></svg></div>
+        <div><div class="streak-val" id="valPoints">0</div><div class="streak-lbl">Total points</div></div>
+      </div>
+      <div class="streak-item">
+        <div class="streak-ic i3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+        <div><div class="streak-val" id="valSessions">0</div><div class="streak-lbl">Sessions logged</div></div>
+      </div>
+    </div>
+
+    <!-- stats -->
+    <div class="sec-title"><h2>Last 7 days</h2></div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-ic" style="background:linear-gradient(135deg,#7c6bff,#5b4fe0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="9"/></svg></div><span class="stat-trend" id="trendHours">this week</span></div>
+        <div class="stat-num" id="statHours">0</div><div class="stat-lbl">Study hours</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-ic" style="background:linear-gradient(135deg,#ffb454,#ff8a5c)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg></div><span class="stat-trend" id="trendTests">no data yet</span></div>
+        <div class="stat-num" id="statTests">0</div><div class="stat-lbl">Tests taken</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-ic" style="background:linear-gradient(135deg,#33d9c4,#249e8f)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div><span class="stat-trend" id="trendTopics">this week</span></div>
+        <div class="stat-num" id="statTopics">0</div><div class="stat-lbl">Topics logged</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-ic" style="background:linear-gradient(135deg,#ff6bb3,#c94f8a)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a3 3 0 013 3v7a3 3 0 01-3 3H9l-5 4V4z"/></svg></div><span class="stat-trend" id="trendCoach">this week</span></div>
+        <div class="stat-num" id="statCoach">0</div><div class="stat-lbl">Coach chats</div>
+      </div>
+    </div>
+
+    <!-- quick access -->
+    <div class="sec-title"><h2>Quick access</h2></div>
+    <div class="quick-grid">
+      <a class="q-card" href="study-session.html">
+        <div class="q-ic" style="background:linear-gradient(135deg,#7c6bff,#5b4fe0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+        <h3>Study Sessions</h3><p>Plan topics & track timer</p>
+      </a>
+      <a class="q-card" href="tests.html">
+        <div class="q-ic" style="background:linear-gradient(135deg,#ffb454,#ff8a5c)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/></svg></div>
+        <h3>Practice Tests</h3><p>Mock exams via GFYTE</p>
+      </a>
+      <a class="q-card" href="coach.html">
+        <div class="q-ic" style="background:linear-gradient(135deg,#33d9c4,#249e8f)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h13a3 3 0 013 3v7a3 3 0 01-3 3H9l-5 4V4z"/></svg></div>
+        <h3>AI Study Coach</h3><p>Doubts, career, guidance</p>
+      </a>
+      <a class="q-card" href="career.html">
+        <div class="q-ic" style="background:linear-gradient(135deg,#ff6bb3,#c94f8a)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20l5-9 4 5 3-5 4 9"/><circle cx="19" cy="6" r="2"/></svg></div>
+        <h3>Career Roadmap</h3><p>See your path ahead</p>
+      </a>
+    </div>
+
+    <!-- today's focus -->
+    <div class="sec-title"><h2>Today's focus</h2></div>
+    <div class="focus-card" id="focusCard">
+      <div class="focus-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></div>
+      <div class="focus-body">
+        <h3 id="focusTitle">No sessions planned yet</h3>
+        <p id="focusSub">Plan your first study session to see it here.</p>
+      </div>
+      <button class="focus-btn" onclick="window.location.href='study-session.html'" id="focusBtn">+ Plan a session</button>
+    </div>
+
+    <!-- roadmap preview -->
+    <div class="sec-title"><h2>Career roadmap</h2><a href="career.html">Edit with AI ↻</a></div>
+    <div class="roadmap-card">
+      <span class="rc-pill">Target: SDE-1</span>
+      <div class="rc-track">
+        <div class="rc-node done"><b>2nd Year, Computer Science</b><span>You are here</span></div>
+        <div class="rc-node now"><b>Summer Internship — SDE Intern</b><span>In progress · 3 skills left</span></div>
+        <div class="rc-node"><b>Placement Season</b><span>Target: Product-based companies</span></div>
+        <div class="rc-node"><b>Dream Role — SDE-1</b><span>Est. 14 months away</span></div>
+      </div>
+    </div>
+
+    <!-- premium teaser -->
+    <div class="premium-card">
+      <div class="premium-head">
+        <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17l-1-9 5 4 4-7 4 7 5-4-1 9z"/></svg>Campus Leaderboard</h2>
+        <span class="premium-price">₹99/mo</span>
+      </div>
+      <div class="lb-blur">
+        <div class="lb-row"><span class="lb-rank">1</span><span class="lb-name">Aditi Sharma</span><span class="lb-pts">3,420 pts</span></div>
+        <div class="lb-row"><span class="lb-rank">2</span><span class="lb-name">Rohan Mehta</span><span class="lb-pts">3,110 pts</span></div>
+        <div class="lb-row"><span class="lb-rank">3</span><span class="lb-name">Priya Nair</span><span class="lb-pts">2,980 pts</span></div>
+        <div class="lb-row"><span class="lb-rank">4</span><span class="lb-name">You</span><span class="lb-pts">1,240 pts</span></div>
+      </div>
+      <div class="premium-overlay">
+        <div class="premium-lock"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+        <p>See your live campus rank, weekly tests & study buddy matching with Premium.</p>
+        <a class="premium-cta" href="premium.html">Unlock Premium — ₹99/mo</a>
+      </div>
+    </div>
+
+    <!-- activity feed -->
+    <div class="sec-title"><h2>Recent activity</h2></div>
+    <div class="activity-list" id="activityList"></div>
+  </div>
+</main>
+
+<script>
+  // ---------- UI-only logic ----------
+  const menuBtn = document.getElementById('menuBtn');
+  const drawer = document.getElementById('drawer');
+  const drawerOverlay = document.getElementById('drawerOverlay');
+  const drawerClose = document.getElementById('drawerClose');
+  function openDrawer(){ drawer.classList.add('open'); drawerOverlay.classList.add('open'); }
+  function closeDrawer(){ drawer.classList.remove('open'); drawerOverlay.classList.remove('open'); }
+  menuBtn.addEventListener('click', openDrawer);
+  drawerClose.addEventListener('click', closeDrawer);
+  drawerOverlay.addEventListener('click', closeDrawer);
+
+  // ---------- Reusable animated counter (called with real values once data loads) ----------
+  function animateCount(el, target){
+    if(!el) return;
+    target = Math.max(0, Math.round(target));
+    let start = null; const duration = 900;
+    function tick(now){
+      if(!start) start = now;
+      const p = Math.min((now-start)/duration, 1);
+      el.textContent = Math.floor((1-Math.pow(1-p,3)) * target).toLocaleString();
+      if(p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- Ambient particles ----------
+  (function(){
+    const field = document.getElementById('particlesField');
+    const isMobile = window.innerWidth < 768;
+    const count = isMobile ? 10 : 16;
+    for(let i=0;i<count;i++){
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const depth = Math.random();
+      const size = (depth*2 + 1).toFixed(1);
+      p.style.width = size+'px'; p.style.height = size+'px';
+      p.style.top = (Math.random()*100).toFixed(2)+'%';
+      p.style.left = (Math.random()*100).toFixed(2)+'%';
+      p.style.filter = 'blur('+(2.4-depth*1.8).toFixed(1)+'px)';
+      p.style.setProperty('--p-rise', -(Math.random()*20+10).toFixed(0)+'px');
+      p.style.setProperty('--p-drift', (Math.random()*14-7).toFixed(0)+'px');
+      const opHi = (0.12+depth*0.28).toFixed(2);
+      p.style.setProperty('--p-op-hi', opHi);
+      p.style.setProperty('--p-op-lo', (opHi*0.25).toFixed(2));
+      p.style.animationDuration = (Math.random()*14+14).toFixed(1)+'s';
+      p.style.animationDelay = (Math.random()*10).toFixed(1)+'s';
+      field.appendChild(p);
+    }
+  })();
+</script>
+
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+  const supabase = createClient(
+    'https://aojnytjmwqlvrhxpepnm.supabase.co',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFvam55dGptd3FsdnJoeHBlcG5tIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM2NTE2MDcsImV4cCI6MjA5OTIyNzYwN30.m_Ip4FxNfFpXj-Ibmb99T-1hQzOgJRoOZXW5OBb_oio'
+  );
+
+  const { data: { session } } = await supabase.auth.getSession();
+  if(!session){
+    window.location.href = 'login.html';
+  } else {
+    const user = session.user;
+    const name = (user.user_metadata && user.user_metadata.full_name) || user.email.split('@')[0];
+    const initial = name.trim().charAt(0).toUpperCase();
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    document.getElementById('greetTitle').textContent = `${greeting}, ${name.split(' ')[0]} 👋`;
+    document.getElementById('drawerName').textContent = name;
+    document.getElementById('drawerEmail').textContent = user.email;
+    document.getElementById('tbAvatar').textContent = initial;
+    document.getElementById('drawerAvatar').textContent = initial;
+
+    // ---------- Fetch real data in parallel ----------
+    const [{ data: streakRow }, { data: sessions }, { data: tests }, { data: convos }] = await Promise.all([
+      supabase.from('streaks').select('*').eq('user_id', user.id).maybeSingle(),
+      supabase.from('study_sessions').select('*').eq('user_id', user.id).order('created_at', { ascending:false }),
+      supabase.from('test_results').select('*').eq('user_id', user.id).order('created_at', { ascending:false }),
+      supabase.from('conversations').select('*').eq('user_id', user.id).order('created_at', { ascending:false }),
+    ]);
+
+    const allSessions = sessions || [];
+    const allTests = tests || [];
+    const allConvos = convos || [];
+
+    // ---------- Streak strip ----------
+    animateCount(document.getElementById('valStreak'), streakRow?.current_streak || 0);
+    animateCount(document.getElementById('valPoints'), streakRow?.points || 0);
+    animateCount(document.getElementById('valSessions'), allSessions.length);
+
+    // ---------- Last 7 days stats ----------
+    const weekAgo = Date.now() - 7*24*60*60*1000;
+    const inWeek = (row) => new Date(row.created_at).getTime() >= weekAgo;
+
+    const weekSessions = allSessions.filter(inWeek);
+    const weekTests = allTests.filter(inWeek);
+    const weekConvos = allConvos.filter(inWeek);
+
+    const studyMinutes = weekSessions.reduce((sum, s) => sum + (s.duration_minutes || 0), 0);
+    animateCount(document.getElementById('statHours'), Math.round((studyMinutes/60)*10)/10);
+    document.getElementById('trendHours').textContent = weekSessions.length ? 'past 7 days' : 'no sessions yet';
+
+    animateCount(document.getElementById('statTests'), weekTests.length);
+    if(allTests.length){
+      const avgPct = Math.round(allTests.reduce((sum,t)=> sum + (t.total_marks ? (t.score/t.total_marks*100) : 0), 0) / allTests.length);
+      document.getElementById('trendTests').textContent = avgPct + '% avg overall';
+    } else {
+      document.getElementById('trendTests').textContent = 'no tests yet';
+    }
+
+    animateCount(document.getElementById('statTopics'), weekSessions.length);
+    document.getElementById('trendTopics').textContent = weekSessions.length ? 'past 7 days' : 'no topics yet';
+
+    animateCount(document.getElementById('statCoach'), weekConvos.length);
+    document.getElementById('trendCoach').textContent = weekConvos.length ? 'past 7 days' : 'no chats yet';
+
+    // ---------- Today's focus ----------
+    const upcoming = allSessions
+      .filter(s => !s.completed)
+      .sort((a,b) => new Date(a.date) - new Date(b.date))[0];
+    if(upcoming){
+      document.getElementById('focusTitle').textContent = upcoming.subject ? `${upcoming.subject} — ${upcoming.topic}` : upcoming.topic;
+      const logged = upcoming.duration_minutes ? `${upcoming.duration_minutes} min logged so far` : 'Not started yet';
+      document.getElementById('focusSub').textContent = logged;
+      document.getElementById('focusBtn').textContent = '▶ Start timer';
+    }
+
+    // ---------- Recent activity (merged, real) ----------
+    const ICONS = {
+      test: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
+      study: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/>',
+      coach: '<path d="M4 4h13a3 3 0 013 3v7a3 3 0 01-3 3H9l-5 4V4z"/>',
+    };
+    function timeAgo(iso){
+      const diffMs = Date.now() - new Date(iso).getTime();
+      const mins = Math.floor(diffMs/60000);
+      if(mins < 1) return 'Just now';
+      if(mins < 60) return mins+'m ago';
+      const hrs = Math.floor(mins/60);
+      if(hrs < 24) return hrs+'h ago';
+      const days = Math.floor(hrs/24);
+      if(days === 1) return 'Yesterday';
+      return days+'d ago';
+    }
+
+    const activity = [
+      ...allSessions.map(s => ({
+        time: s.created_at,
+        icon: 'study', color: 'linear-gradient(135deg,#7c6bff,#5b4fe0)',
+        title: `Logged ${s.duration_minutes || 0} min studying ${s.topic}`,
+        sub: s.subject || 'Study Session'
+      })),
+      ...allTests.map(t => ({
+        time: t.created_at,
+        icon: 'test', color: 'linear-gradient(135deg,#ffb454,#ff8a5c)',
+        title: `Scored ${t.total_marks ? Math.round(t.score/t.total_marks*100) : t.score}% on ${t.test_name || 'a practice test'}`,
+        sub: 'Practice Test'
+      })),
+      ...allConvos.map(c => ({
+        time: c.created_at,
+        icon: 'coach', color: 'linear-gradient(135deg,#33d9c4,#249e8f)',
+        title: `Asked AI Coach: "${(c.message||'').slice(0,44)}${(c.message||'').length>44?'…':''}"`,
+        sub: 'AI Study Coach'
+      })),
+    ].sort((a,b) => new Date(b.time) - new Date(a.time)).slice(0, 6);
+
+    const list = document.getElementById('activityList');
+    if(activity.length === 0){
+      list.innerHTML = `<div class="act-row"><div class="act-body"><b>No activity yet</b><span>Start a study session or take a practice test to see it here.</span></div></div>`;
+    } else {
+      activity.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'act-row';
+        row.innerHTML = `
+          <div class="act-ic" style="background:${item.color}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${ICONS[item.icon]}</svg></div>
+          <div class="act-body"><b>${item.title}</b><span>${item.sub}</span></div>
+          <div class="act-time">${timeAgo(item.time)}</div>
+        `;
+        list.appendChild(row);
+      });
+    }
+  }
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    window.location.href = 'login.html';
+  });
+</script>
+</body>
+</html>
